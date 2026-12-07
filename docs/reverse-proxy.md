@@ -130,4 +130,26 @@ backend processes
     server p4 127.0.0.1:3004 cookie p4
 ```
 
+### Health checks
+
+With the `healthCheck` option on each process, HAProxy stops sending clients to a process that doesn't answer (stopped, or shutting down with `$io->close()`), and sends them again once it does:
+
+```php
+$io = new SocketIO(options: ['cookie' => true, 'healthCheck' => true]);
+```
+
+```haproxy
+backend processes
+    balance roundrobin
+    cookie io prefix indirect nocache
+    option httpchk
+    http-check send meth GET uri /health
+    server p1 127.0.0.1:3001 cookie p1 check inter 2s
+    server p2 127.0.0.1:3002 cookie p2 check inter 2s
+    server p3 127.0.0.1:3003 cookie p3 check inter 2s
+    server p4 127.0.0.1:3004 cookie p4 check inter 2s
+```
+
+A client stuck to a process that went down is sent to another one, where it starts a new session; with `RedisStreamsAdapter` and [connection state recovery](configuration.md#connection-state-recovery), it gets its socket back there. Open source nginx has no active checks; it marks a server failed after errors (`max_fails`, `fail_timeout`) instead.
+
 If the clients connect with `transports: ['websocket']`, there is no polling and no need for sticky sessions: each WebSocket is one connection, so `reusePort` on one port is enough.

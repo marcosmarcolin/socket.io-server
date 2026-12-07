@@ -8,6 +8,7 @@ use Closure;
 use Marcolin\SocketIO\Binary;
 use Marcolin\SocketIO\Engine\CloseReason;
 use Marcolin\SocketIO\Engine\Cors;
+use Marcolin\SocketIO\Engine\HealthCheck;
 use Marcolin\SocketIO\Engine\Server;
 use Marcolin\SocketIO\Engine\ServerError;
 use Marcolin\SocketIO\Engine\ServerOptions;
@@ -107,6 +108,53 @@ final class ServerTest extends TestCase
 
         self::assertSame(404, $exchange->status);
         self::assertSame([], $this->connections);
+    }
+
+    public function testHasNoHealthCheckByDefault(): void
+    {
+        self::assertSame(404, $this->request('GET', '/health')->status);
+    }
+
+    public function testAnswersTheHealthCheckBeforeCorsAndMiddlewares(): void
+    {
+        $this->server = $this->server(new ServerOptions(
+            path: '/engine.io/',
+            cors: new Cors(['https://a.test']),
+            allowRequest: static fn (): bool => false,
+            healthCheck: new HealthCheck(),
+        ));
+        $refused = [];
+        $this->server->on('connection_error', static function (Request $request) use (&$refused): void {
+            $refused[] = $request->path;
+        });
+        $middlewareRuns = 0;
+        $this->server->use(static function (Request $request, Closure $next) use (&$middlewareRuns): void {
+            $middlewareRuns++;
+            $next(new RuntimeException('refused'));
+        });
+
+        $exchange = $this->request('GET', '/health', headers: ['Origin' => 'https://a.test']);
+
+        self::assertSame(200, $exchange->status);
+        self::assertSame('{"status":"ok"}', $exchange->responseBody);
+        self::assertArrayNotHasKey('Access-Control-Allow-Origin', $exchange->responseHeaders);
+        self::assertSame(0, $middlewareRuns);
+        self::assertSame([], $refused);
+        self::assertSame([], $this->connections);
+        self::assertSame(400, $this->request('GET', self::HANDSHAKE)->status);
+        self::assertSame(1, $middlewareRuns);
+    }
+
+    public function testTheHealthCheckAnswers503OnceClosed(): void
+    {
+        $this->server = $this->server(new ServerOptions(path: '/engine.io/', healthCheck: new HealthCheck('/ready')));
+        $this->handshake();
+
+        $this->server->close();
+
+        $exchange = $this->request('GET', '/ready/');
+        self::assertSame(503, $exchange->status);
+        self::assertSame('{"status":"closing"}', $exchange->responseBody);
     }
 
     public function testMatchesThePathWithOrWithoutTheTrailingSlash(): void

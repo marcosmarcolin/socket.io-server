@@ -29,6 +29,7 @@ final class ServerOptions
      * @param int|null $httpCompression compress polling answers of at least this many bytes; null never does
      * @param int|null $perMessageDeflate deflate WebSocket messages of at least this many bytes, when the client
      *        offers permessage-deflate; null, the default, never does
+     * @param HealthCheck|null $healthCheck the path answering load balancers' probes; null, the default, has none
      */
     public function __construct(
         public readonly int $pingInterval = 25_000,
@@ -43,6 +44,7 @@ final class ServerOptions
         public readonly ?Cookie $cookie = null,
         public readonly ?int $httpCompression = 1024,
         public readonly ?int $perMessageDeflate = null,
+        public readonly ?HealthCheck $healthCheck = null,
     ) {
         self::assertPositive('pingInterval', $pingInterval);
         self::assertPositive('pingTimeout', $pingTimeout);
@@ -57,6 +59,13 @@ final class ServerOptions
             && count(array_unique($transports)) === count($transports);
         if (! $valid) {
             throw new InvalidArgumentException('The "transports" option must list "polling", "websocket", or both');
+        }
+        if ($healthCheck !== null && str_starts_with($healthCheck->path . '/', $this->path)) {
+            throw new InvalidArgumentException(sprintf(
+                'The "healthCheck" path "%s" can\'t be inside the Engine.IO path "%s"',
+                $healthCheck->path,
+                $this->path,
+            ));
         }
     }
 
@@ -85,6 +94,7 @@ final class ServerOptions
             'cookie',
             'httpCompression',
             'perMessageDeflate',
+            'healthCheck',
         ];
         foreach (array_keys($options) as $key) {
             if (! in_array($key, $known, true)) {
@@ -137,6 +147,7 @@ final class ServerOptions
             cookie: Cookie::fromOption($options['cookie'] ?? false),
             httpCompression: self::threshold('httpCompression', $options['httpCompression'] ?? true),
             perMessageDeflate: self::threshold('perMessageDeflate', $options['perMessageDeflate'] ?? false),
+            healthCheck: HealthCheck::fromOption($options['healthCheck'] ?? false),
         );
     }
 
