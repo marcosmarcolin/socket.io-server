@@ -1,0 +1,26 @@
+name: Feature request
+description: Something the server should do that it doesn't yet.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some things are out of scope: `socket.io-client` 1.x and 2.x (use [workerman/phpsocket.io](https://github.com/walkor/phpsocket.io)), WebTransport, JSONP, custom parsers such as msgpack, and dynamic namespaces. See [CONTRIBUTING.md](https://github.com/marcosmarcolin/socket.io-server/blob/main/CONTRIBUTING.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you're trying to do
+      description: The problem, not only the solution you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like
+      description: How it could look from your code.
+      render: php
+  - type: input
+    id: reference
+    attributes:
+      label: In the Node.js reference
+      description: A link to the Socket.IO docs or code if the reference server has it.

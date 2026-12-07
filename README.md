@@ -122,6 +122,7 @@ Each one runs with `php examples/<name>/start.php start`; then open http://local
 - [Migrating from phpsocket.io](docs/migrating-from-phpsocket.io.md): moving an app and its clients.
 - [Development](docs/development.md): tests, linters and the compliance suites, all in Docker.
 - [Changelog](CHANGELOG.md).
+- [Contributing](CONTRIBUTING.md) and [reporting a vulnerability](SECURITY.md).
 
 ## Further reading
 
