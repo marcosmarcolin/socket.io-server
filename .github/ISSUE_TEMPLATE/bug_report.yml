@@ -1,0 +1,82 @@
+name: Bug report
+description: Something doesn't work as the docs or the Node.js reference say it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Security issues go through [SECURITY.md](https://github.com/marcosmarcolin/socket.io-server/blob/main/SECURITY.md), not here. Remove passwords, tokens and Redis URLs with credentials from what you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The smallest server script and client code that show it.
+      render: php
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Errors, and the server's debug log from the `logger` option if you can.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: "0.6.1"
+    validations:
+      required: true
+  - type: input
+    id: php
+    attributes:
+      label: PHP and Workerman versions
+      placeholder: "PHP 8.3, Workerman 5.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: loop
+    attributes:
+      label: Event loop
+      options:
+        - select() (default)
+        - event extension
+        - Swoole
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client
+      description: The client library, its version and where it runs.
+      placeholder: "socket.io-client 4.8.1 in Chrome"
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      multiple: true
+      options:
+        - Polling
+        - WebSocket
+        - Polling with the upgrade to WebSocket
+        - Not sure
+  - type: dropdown
+    id: adapter
+    attributes:
+      label: Adapter
+      options:
+        - None (one process)
+        - ChannelAdapter
+        - RedisAdapter
+        - RedisStreamsAdapter
+        - A custom adapter
