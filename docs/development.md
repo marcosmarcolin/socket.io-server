@@ -2,6 +2,8 @@
 
 Everything runs in Docker; PHP and Composer are not needed on the host.
 
+`composer.lock` is committed, so local runs and CI use the same versions of PHPUnit, phpcs and PHPStan, and a new release of one of them can't fail a pull request that didn't change anything. To move to newer versions, run `docker compose run --rm php composer update` (PHP 8.1, the lowest supported version), fix what the tools report, and commit the lock with the fixes. Users of the package aren't affected: Composer ignores a library's lock.
+
 ```sh
 docker compose run --rm php composer install
 docker compose run --rm php vendor/bin/phpunit

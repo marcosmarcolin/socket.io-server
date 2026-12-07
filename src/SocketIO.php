@@ -102,7 +102,8 @@ final class SocketIO extends Emitter
         $this->encoder = new Encoder();
         $this->adapterFactory = static fn (Nsp $nsp): Adapter => new InMemoryAdapter($nsp);
         $this->clients = new WeakMap();
-        $this->sockets = $this->of('/');
+        // Not through of(), which reads $this->sockets to announce other namespaces.
+        $this->sockets = $this->namespaces['/'] = new Nsp($this, '/');
 
         $this->engine->on('connection', function (EngineSocket $connection): void {
             $this->clients[$connection] = new Client($this, $connection);
