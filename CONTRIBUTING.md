@@ -4,6 +4,7 @@ Bug reports, questions and pull requests are welcome.
 
 ## Issues
 
+- **Questions:** ask in [Discussions](https://github.com/marcosmarcolin/socket.io-server/discussions).
 - **Bugs:** use the bug report form. A server script and client code that reproduce it help most; the `logger` option ([configuration](docs/configuration.md)) shows what the server did.
 - **Features:** open an issue before writing code, so we can agree on the API first. The package follows the Node.js reference implementation, so a feature that exists there is the easiest case.
 - **Security issues:** never in a public issue; see [SECURITY.md](SECURITY.md).
