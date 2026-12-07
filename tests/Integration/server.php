@@ -36,6 +36,8 @@ $io = new SocketIO(options: [
     'cookie' => true,
     // WebSocket messages of 1 KB or more go deflated, when the client offers it (Node's ws does).
     'perMessageDeflate' => true,
+    // GET /health answers 200 for load balancers, outside the Engine.IO path.
+    'healthCheck' => true,
 ]);
 
 // A cookie on each session's first answer, and a header on every answer.

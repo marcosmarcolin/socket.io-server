@@ -106,6 +106,25 @@ describe("http compression", () => {
   });
 });
 
+describe("health check", () => {
+  test("GET /health answers 200, HEAD without a body, other methods 405", TIMEOUT, async () => {
+    const get = await fetch(`${URL}/health`);
+    assert.equal(get.status, 200);
+    assert.equal(get.headers.get("content-type"), "application/json");
+    assert.equal(get.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await get.json(), { status: "ok" });
+
+    const head = await fetch(`${URL}/health/`, { method: "HEAD" });
+    assert.equal(head.status, 200);
+
+    const post = await fetch(`${URL}/health`, { method: "POST", body: "x" });
+    assert.equal(post.status, 405);
+    assert.equal(post.headers.get("allow"), "GET, HEAD");
+
+    assert.equal((await fetch(`${URL}/other`)).status, 404);
+  });
+});
+
 describe("engine events", () => {
   test("initial_headers and headers change the polling answers, after the cookie option", TIMEOUT, async () => {
     const handshake = await fetch(`${URL}/socket.io/?EIO=4&transport=polling`);

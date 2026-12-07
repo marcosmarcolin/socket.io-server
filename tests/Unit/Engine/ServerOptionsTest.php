@@ -6,6 +6,7 @@ namespace Marcolin\SocketIO\Tests\Unit\Engine;
 
 use InvalidArgumentException;
 use Marcolin\SocketIO\Engine\Cors;
+use Marcolin\SocketIO\Engine\HealthCheck;
 use Marcolin\SocketIO\Engine\Request;
 use Marcolin\SocketIO\Engine\ServerOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,6 +60,42 @@ final class ServerOptionsTest extends TestCase
         self::assertSame(5000, $options->upgradeTimeout);
         self::assertSame('/engine.io/', $options->path);
         self::assertEquals(new Cors(['https://a.test']), $options->cors);
+    }
+
+    public function testArrayFormTakesTheHealthCheck(): void
+    {
+        self::assertNull(ServerOptions::fromArray([])->healthCheck);
+        self::assertNull(ServerOptions::fromArray(['healthCheck' => false])->healthCheck);
+        self::assertEquals(new HealthCheck('/health'), ServerOptions::fromArray(['healthCheck' => true])->healthCheck);
+        $ready = ServerOptions::fromArray(['healthCheck' => '/ready']);
+        self::assertEquals(new HealthCheck('/ready'), $ready->healthCheck);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function healthChecksInsideThePath(): iterable
+    {
+        yield 'the path itself' => ['/socket.io/', '/socket.io'];
+        yield 'the path without its slash' => ['/socket.io/', '/socket.io/'];
+        yield 'below the path' => ['/socket.io/', '/socket.io/health'];
+        yield 'a root path' => ['/', '/health'];
+    }
+
+    #[DataProvider('healthChecksInsideThePath')]
+    public function testRejectsAHealthCheckInsideTheEnginePath(string $path, string $healthCheck): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('can\'t be inside the Engine.IO path');
+
+        new ServerOptions(path: $path, healthCheck: new HealthCheck($healthCheck));
+    }
+
+    public function testAcceptsAHealthCheckBesideTheEnginePath(): void
+    {
+        $options = new ServerOptions(path: '/socket.io/', healthCheck: new HealthCheck('/socket.iox'));
+
+        self::assertSame('/socket.iox', $options->healthCheck?->path);
     }
 
     public function testArrayFormDefaults(): void

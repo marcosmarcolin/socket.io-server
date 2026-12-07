@@ -160,8 +160,9 @@ src/
     SessionIdGenerator.php, RandomSessionIdGenerator.php  20-character base64url session ids
     Socket.php                  session: state, heartbeat, upgrade, write buffer
     SocketState.php, CloseReason.php  session state; close reasons with the reference's strings
-    ServerOptions.php           pingInterval, pingTimeout, maxPayload (alias maxHttpBufferSize), upgradeTimeout, path, cors, transports, allowRequest, allowUpgrades, cookie; fromArray()
+    ServerOptions.php           pingInterval, pingTimeout, maxPayload (alias maxHttpBufferSize), upgradeTimeout, path, cors, transports, allowRequest, allowUpgrades, cookie, healthCheck; fromArray()
     Cookie.php                  the cookie option: io=<sid> on the polling handshake, for sticky sessions
+    HealthCheck.php             the healthCheck option: a path answering load balancers, 200 or 503 once closed
     Transport/Transport.php     base transport (Emitter): packet, ready, drain, error, close
     Transport/Polling.php       pending GET, POST, noop on upgrade
     Transport/WebSocket.php     one packet per frame, text or binary
@@ -322,6 +323,7 @@ src/
   - The preflight answers 204 with `GET, POST, OPTIONS` and echoes `Access-Control-Request-Headers`. With CORS disabled, `OPTIONS` is an ordinary request and gets code 2.
   - CORS doesn't cover WebSocket, in browsers or in the reference. `docs/configuration.md` shows the middleware that checks `Origin` on every transport.
 - **`cookie` option**, as the reference's: `false` by default; `true` or an array of attributes (`name` `io`, `path` `/`, `domain`, `httpOnly` `true`, `secure` `false`, `sameSite` `Lax`, `maxAge`) makes the polling handshake answer set `<name>=<sid>`, serialized in the order of the reference's `cookie` package, before `initial_headers` runs, so its listeners see it. Later answers and the WebSocket 101 get none, as in the reference. Values that would break the header throw.
+- **`healthCheck` option** (an extension; the reference has none): `false` by default; `true` is `/health`, a string another path, matched with or without a trailing slash, never inside `path` (that throws). `Server::handleRequest()` answers it first, before the path check, CORS, engine middlewares, `allowRequest` and `connection_error`: `GET` gets `200` `{"status":"ok"}`, or `503` `{"status":"closing"}` once `Server::close()` ran; `HEAD` the same status with no body; other methods `405` with `Allow: GET, HEAD`; always `Content-Type: application/json` and `Cache-Control: no-store`. It reports nothing about clients and doesn't check adapters' brokers.
 - **Engine events** on `Engine\Server` (`$io->engine`), as the reference's:
   - `initial_headers` and `headers` get a mutable `ResponseHeaders` and the `Request`. `initial_headers` runs for a request without `sid` (the polling handshake, or a WebSocket that opens a session), then `headers` runs for it too. Over polling, `HeadersHttpExchange` runs them for each `200` answer of a session (the data and `ok` answers), not for errors or the CORS preflight. Over WebSocket, `ServerBinding` asks `Server::webSocketHeaders()` once `verifyWebSocket()` accepted, and writes the result into the 101.
   - `ResponseHeaders` validates names (header tokens) and values (no CR, LF or NUL); `append()` keeps one line per value, for several `Set-Cookie`. `HttpExchange::respond()` takes `string|list<string>` values.

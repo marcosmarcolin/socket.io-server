@@ -28,6 +28,8 @@ use Throwable;
  *   and the message sent to the client.
  *
  * use() adds middlewares for every request, as the reference's engine.use().
+ *
+ * With the healthCheck option, requests to its path get its answer before anything else, 503 once close() ran.
  */
 final class Server extends Emitter
 {
@@ -36,6 +38,8 @@ final class Server extends Emitter
 
     /** @var list<Closure(Request, Closure(?Throwable=): void): void> */
     private array $middlewares = [];
+
+    private bool $closed = false;
 
     public function __construct(
         public readonly ServerOptions $options,
@@ -73,6 +77,12 @@ final class Server extends Emitter
 
     public function handleRequest(HttpExchange $exchange): void
     {
+        $healthCheck = $this->options->healthCheck;
+        if ($healthCheck !== null && $healthCheck->matches($exchange->path())) {
+            $healthCheck->answer($exchange, $this->closed);
+
+            return;
+        }
         if (! $this->handles($exchange->path())) {
             $exchange->respond(404, '');
 
@@ -310,6 +320,7 @@ final class Server extends Emitter
      */
     public function close(): void
     {
+        $this->closed = true;
         foreach ($this->sessions as $socket) {
             $socket->close(true);
         }

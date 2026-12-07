@@ -21,6 +21,7 @@
 | `allowUpgrades` | `true` | With `false`, the handshake offers no upgrade, so clients that start on polling stay on it; clients with `transports: ['websocket']` still connect over WebSocket. |
 | `cookie` | `false` | With `true`, the polling handshake sets the cookie `io=<session id>` (`Path=/; HttpOnly; SameSite=Lax`), which a load balancer can use for sticky sessions; see [Behind a reverse proxy](reverse-proxy.md). An array changes its attributes: `name`, `path`, `domain`, `httpOnly`, `secure`, `sameSite`, `maxAge` (seconds). |
 | `allowRequest` | `null` | A `Closure` that accepts or refuses each handshake before the session opens. See [Refusing a connection before the handshake](#refusing-a-connection-before-the-handshake). |
+| `healthCheck` | `false` | With `true`, `GET /health` answers `200` for load balancers and orchestrators, and `503` once `close()` ran; a string picks another path. See [Health check](#health-check). |
 
 Unknown options and wrong types throw `InvalidArgumentException`.
 
@@ -213,6 +214,34 @@ $io = new SocketIO(3000, [
 | `socket.io:adapter` | with `ChannelAdapter`, `RedisAdapter` or `RedisStreamsAdapter`, a server joined or left the cluster |
 
 Filter by scope in the `Closure` to keep only what you need. The messages carry ids and addresses, never event data.
+
+## Health check
+
+Load balancers and orchestrators probe a path to know whether a server can take traffic. The `healthCheck` option adds one, outside the Engine.IO path, which otherwise answers `404` to every other path (as the reference does; it has no such option):
+
+```php
+$io = new SocketIO(3000, ['healthCheck' => true]);   // or a path: 'healthCheck' => '/ready'
+```
+
+| Request | Answer |
+|---|---|
+| `GET /health` | `200` with `{"status":"ok"}` |
+| `GET /health` after `$io->close()` | `503` with `{"status":"closing"}`, so the load balancer stops sending clients while the process shuts down |
+| `HEAD /health` | the same status, without a body |
+| any other method | `405`, with `Allow: GET, HEAD` |
+
+The path matches with or without a trailing slash, and can't be inside the Engine.IO `path`. The answer carries `Cache-Control: no-store` and nothing about the clients, so it is safe to expose. It skips CORS, [engine middlewares](#engine-middlewares) and `allowRequest`, which would refuse a probe, and it isn't reported to `connection_error`.
+
+A `200` means the process answers HTTP; it doesn't check an adapter's broker. With Kubernetes:
+
+```yaml
+livenessProbe:
+  httpGet: { path: /health, port: 3000 }
+readinessProbe:
+  httpGet: { path: /health, port: 3000 }
+```
+
+[Behind a reverse proxy](reverse-proxy.md#health-checks) shows HAProxy probing each process.
 
 ## TLS
 

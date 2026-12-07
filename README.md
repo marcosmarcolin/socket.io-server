@@ -20,7 +20,7 @@ It speaks the current protocols, Engine.IO v4 and Socket.IO v5, so browsers and 
 - Connection state recovery: a client that lost its connection gets its socket, rooms and missed events back.
 - Several processes and machines, through [workerman/channel](https://github.com/walkor/channel), Redis publish and subscribe, or a Redis stream that survives outages and recovers clients on any process.
 - An `Emitter` that sends to the clients from any PHP code, such as a PHP-FPM request.
-- CORS with cookies, a hook to refuse connections before the handshake, and TLS.
+- CORS with cookies, a hook to refuse connections before the handshake, TLS, and a health check for load balancers.
 - Compression of polling answers and WebSocket messages, and a debug log.
 - The official [Admin UI](https://socket.io/docs/v4/admin-ui/): live sockets, rooms and events, and actions on them.
 - About 25 KB per connection: 10,000 WebSocket clients in one process take 260 MB, less than the official Node.js server's 280 MB; with OPcache's JIT, about as fast (see [Performance and limits](docs/performance.md)).
